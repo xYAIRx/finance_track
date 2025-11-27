@@ -1,0 +1,553 @@
+================================================================================
+                    FINANCE TRACK - ARQUITECTURA DE SOFTWARE
+                    Patrones de Diseño GoF y Principios SOLID
+================================================================================
+
+PROYECTO: Sistema de Gestión Financiera Personal
+ARQUITECTURA: MVC (Model-View-Controller)
+PATRONES IMPLEMENTADOS: 6 Patrones GoF
+PRINCIPIOS: SOLID
+
+================================================================================
+                        ESTRUCTURA DEL PROYECTO
+================================================================================
+
+finance_track/
+│
+├── app/
+│   ├── __init__.py                          # Inicialización de Flask
+│   │
+│   ├── domain/                              # CAPA DE DOMINIO
+│   │   ├── models/                          # Entidades del dominio
+│   │   │   ├── usuario.py
+│   │   │   ├── cuenta.py
+│   │   │   ├── categoria.py
+│   │   │   └── transaccion.py
+│   │   │
+│   │   ├── repositories/                    # Interfaces de repositorios
+│   │   │   ├── i_usuario_repo.py
+│   │   │   ├── i_cuenta_repo.py
+│   │   │   ├── i_categoria_repo.py
+│   │   │   └── i_transaccion_repo.py
+│   │   │
+│   │   ├── services/                        # Lógica de negocio
+│   │   │   ├── transaccion_service.py       # [COMMAND, OBSERVER]
+│   │   │   ├── reporte_service.py           # [STRATEGY]
+│   │   │   └── excel_export_service.py      # [DECORATOR]
+│   │   │
+│   │   ├── observers/                       # [OBSERVER PATTERN]
+│   │   │   ├── transaction_observer.py      # Interfaz base
+│   │   │   ├── budget_observer.py           # Observer concreto
+│   │   │   └── notification_observer.py     # Observer concreto
+│   │   │
+│   │   ├── strategies/                      # [STRATEGY PATTERN]
+│   │   │   ├── report_strategy.py           # Interfaz base
+│   │   │   ├── monthly_report_strategy.py   # Estrategia concreta
+│   │   │   ├── category_report_strategy.py  # Estrategia concreta
+│   │   │   └── account_report_strategy.py   # Estrategia concreta
+│   │   │
+│   │   ├── commands/                        # [COMMAND PATTERN]
+│   │   │   ├── transaction_command.py       # Interfaz base
+│   │   │   ├── register_income_command.py   # Comando concreto
+│   │   │   ├── register_expense_command.py  # Comando concreto
+│   │   │   ├── transfer_command.py          # Comando concreto
+│   │   │   └── command_invoker.py           # Invoker con undo/redo
+│   │   │
+│   │   ├── decorators/                      # [DECORATOR PATTERN]
+│   │   │   ├── transaction_decorator.py     # Decorador base transacciones
+│   │   │   ├── validation_decorator.py      # Validación de transacciones
+│   │   │   ├── logging_decorator.py         # Logging de transacciones
+│   │   │   ├── audit_decorator.py           # Auditoría de transacciones
+│   │   │   ├── export_decorator.py          # Decorador base exportación
+│   │   │   ├── validation_export_decorator.py
+│   │   │   ├── logging_export_decorator.py
+│   │   │   └── compression_export_decorator.py
+│   │   │
+│   │   └── exceptions.py                    # Excepciones personalizadas
+│   │
+│   ├── infrastructure/                      # CAPA DE INFRAESTRUCTURA
+│   │   ├── repositories/                    # Implementaciones de repositorios
+│   │   │   ├── usuario_repository.py
+│   │   │   ├── cuenta_repository.py
+│   │   │   ├── categoria_repository.py
+│   │   │   └── transaccion_repository.py
+│   │   │
+│   │   └── factories/                       # [FACTORY PATTERN]
+│   │       └── repository_factory.py        # Factory para repositorios
+│   │
+│   └── web/                                 # CAPA DE PRESENTACIÓN (MVC)
+│       ├── controllers/                     # Controladores
+│       │   ├── auth_controller.py
+│       │   ├── dashboard_controller.py
+│       │   ├── cuenta_controller.py
+│       │   ├── categoria_controller.py
+│       │   ├── transaccion_controller.py
+│       │   ├── reporte_controller.py
+│       │   └── export_controller.py
+│       │
+│       ├── views/                           # Vistas (HTML)
+│       │   ├── layout/
+│       │   ├── auth/
+│       │   ├── dashboard/
+│       │   ├── cuentas/
+│       │   ├── categorias/
+│       │   ├── transacciones/
+│       │   └── reportes/
+│       │
+│       └── routes.py                        # Registro de rutas
+│
+├── config/
+│   └── database.py                          # [SINGLETON PATTERN]
+│
+├── static/                                  # Archivos estáticos
+│   ├── css/
+│   └── img/
+│
+├── exports/                                 # Archivos Excel exportados
+│
+├── run.py                                   # Punto de entrada
+├── requirements.txt                         # Dependencias
+└── finance_track.db                         # Base de datos SQLite
+
+================================================================================
+                    PATRONES DE DISEÑO IMPLEMENTADOS
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ 1. SINGLETON PATTERN (Creacional)                                          │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+UBICACIÓN:
+  └─ config/database.py → DatabaseConfig
+
+PROPÓSITO:
+  Garantizar una única instancia de configuración de base de datos en toda
+  la aplicación.
+
+IMPLEMENTACIÓN:
+  - Thread-safe usando threading.Lock
+  - Double-checked locking para optimización
+  - Inicialización lazy (solo cuando se necesita)
+
+CÓDIGO CLAVE:
+  class DatabaseConfig:
+      _instance = None
+      _lock = threading.Lock()
+      
+      def __new__(cls, db_path='finance_track.db'):
+          if cls._instance is None:
+              with cls._lock:
+                  if cls._instance is None:
+                      cls._instance = super().__new__(cls)
+                      # Inicialización...
+          return cls._instance
+
+BENEFICIOS:
+  ✓ Una sola conexión a la base de datos
+  ✓ Thread-safe para aplicaciones concurrentes
+  ✓ Gestión centralizada de la configuración
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ 2. FACTORY PATTERN (Creacional)                                            │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+UBICACIÓN:
+  └─ app/infrastructure/factories/repository_factory.py → RepositoryFactory
+
+PROPÓSITO:
+  Centralizar la creación de repositorios, desacoplando la lógica de negocio
+  de las implementaciones concretas.
+
+IMPLEMENTACIÓN:
+  class RepositoryFactory:
+      def create_usuario_repository(self) -> IUsuarioRepository
+      def create_cuenta_repository(self) -> ICuentaRepository
+      def create_categoria_repository(self) -> ICategoriaRepository
+      def create_transaccion_repository(self) -> ITransaccionRepository
+
+USO EN CONTROLADORES:
+  factory = RepositoryFactory()
+  cuenta_repo = factory.create_cuenta_repository()
+  transaccion_repo = factory.create_transaccion_repository()
+
+BENEFICIOS:
+  ✓ Desacoplamiento (DIP - Dependency Inversion Principle)
+  ✓ Fácil cambio de implementaciones
+  ✓ Centralización de la lógica de creación
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ 3. OBSERVER PATTERN (Comportamiento)                                       │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+UBICACIÓN:
+  └─ app/domain/observers/
+      ├─ transaction_observer.py (Interfaz)
+      ├─ budget_observer.py (Observer concreto)
+      └─ notification_observer.py (Observer concreto)
+
+PROPÓSITO:
+  Notificar automáticamente a múltiples objetos cuando ocurre una transacción.
+
+IMPLEMENTACIÓN:
+  # Interfaz Observer
+  class TransactionObserver(ABC):
+      @abstractmethod
+      def update(self, transaccion)
+  
+  # Subject
+  class TransactionSubject:
+      def attach(self, observer: TransactionObserver)
+      def detach(self, observer: TransactionObserver)
+      def notify(self, transaccion)
+
+OBSERVERS IMPLEMENTADOS:
+  1. BudgetObserver → Verifica límites de presupuesto
+  2. NotificationObserver → Registra notificaciones
+
+USO EN TransaccionService:
+  self.observers = [BudgetObserver(), NotificationObserver()]
+  # Al registrar transacción
+  self.notify_observers(transaccion)
+
+BENEFICIOS:
+  ✓ Desacoplamiento entre transacciones y sus efectos
+  ✓ Fácil agregar nuevos observers (OCP)
+  ✓ Notificaciones automáticas
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ 4. STRATEGY PATTERN (Comportamiento)                                       │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+UBICACIÓN:
+  └─ app/domain/strategies/
+      ├─ report_strategy.py (Interfaz)
+      ├─ monthly_report_strategy.py
+      ├─ category_report_strategy.py
+      └─ account_report_strategy.py
+
+PROPÓSITO:
+  Definir diferentes algoritmos de generación de reportes y hacerlos
+  intercambiables.
+
+IMPLEMENTACIÓN:
+  class ReportStrategy(ABC):
+      @abstractmethod
+      def generate_report(self, data) -> Dict
+
+ESTRATEGIAS IMPLEMENTADAS:
+  1. MonthlyReportStrategy → Reporte mensual de ingresos/gastos
+  2. CategoryReportStrategy → Reporte por categorías
+  3. AccountReportStrategy → Reporte de cuentas
+
+USO EN ReporteService:
+  def calcular_resumen_mensual(self, usuario_id):
+      strategy = MonthlyReportStrategy(...)
+      return strategy.generate_report(...)
+
+BENEFICIOS:
+  ✓ Algoritmos intercambiables en tiempo de ejecución
+  ✓ Fácil agregar nuevos tipos de reportes (OCP)
+  ✓ Código más limpio y mantenible (SRP)
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ 5. COMMAND PATTERN (Comportamiento)                                        │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+UBICACIÓN:
+  └─ app/domain/commands/
+      ├─ transaction_command.py (Interfaz)
+      ├─ register_income_command.py
+      ├─ register_expense_command.py
+      ├─ transfer_command.py
+      └─ command_invoker.py
+
+PROPÓSITO:
+  Encapsular operaciones de transacción como objetos, permitiendo
+  deshacer (undo) y rehacer (redo).
+
+IMPLEMENTACIÓN:
+  class TransactionCommand(ABC):
+      @abstractmethod
+      def execute(self)
+      @abstractmethod
+      def undo(self)
+
+COMANDOS IMPLEMENTADOS:
+  1. RegisterIncomeCommand → Registrar ingreso
+  2. RegisterExpenseCommand → Registrar gasto
+  3. TransferCommand → Transferencia entre cuentas
+
+INVOKER:
+  class CommandInvoker:
+      def execute_command(self, command)
+      def undo_last_command(self)
+      def redo_last_command(self)
+
+USO EN TransaccionService:
+  command = RegisterIncomeCommand(...)
+  self.invoker.execute_command(command)
+  # Deshacer última transacción
+  self.invoker.undo_last_command()
+
+BENEFICIOS:
+  ✓ Funcionalidad de undo/redo
+  ✓ Historial de operaciones
+  ✓ Desacoplamiento entre invocador y receptor
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ 6. DECORATOR PATTERN (Estructural)                                         │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+UBICACIÓN (2 CONTEXTOS):
+  
+  A) DECORADORES DE TRANSACCIONES:
+     └─ app/domain/decorators/
+         ├─ transaction_decorator.py (Base)
+         ├─ validation_decorator.py
+         ├─ logging_decorator.py
+         └─ audit_decorator.py
+  
+  B) DECORADORES DE EXPORTACIÓN:
+     └─ app/domain/decorators/
+         ├─ export_decorator.py (Base)
+         ├─ validation_export_decorator.py
+         ├─ logging_export_decorator.py
+         └─ compression_export_decorator.py
+
+PROPÓSITO:
+  Agregar funcionalidades a servicios de forma dinámica sin modificar
+  su código base.
+
+IMPLEMENTACIÓN (Exportación):
+  class ExportService(ABC):
+      @abstractmethod
+      def export_transactions(...)
+  
+  class ExportServiceDecorator(ExportService):
+      def __init__(self, service: ExportService):
+          self._service = service
+
+CADENA DE DECORADORES (export_controller.py):
+  base_excel_service = ExcelExportService()
+  validated_service = ValidationExportDecorator(base_excel_service)
+  logged_service = LoggingExportDecorator(validated_service)
+  # Opcional: CompressionExportDecorator
+
+DECORADORES IMPLEMENTADOS:
+  1. ValidationDecorator → Valida datos antes de procesar
+  2. LoggingDecorator → Registra todas las operaciones
+  3. AuditDecorator → Auditoría completa
+  4. CompressionDecorator → Comprime archivos exportados
+
+BENEFICIOS:
+  ✓ Funcionalidad extensible sin modificar código base (OCP)
+  ✓ Composición flexible de comportamientos
+  ✓ Cada decorador tiene una responsabilidad única (SRP)
+
+================================================================================
+                        PRINCIPIOS SOLID APLICADOS
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ S - SINGLE RESPONSIBILITY PRINCIPLE (Principio de Responsabilidad Única)   │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+APLICACIÓN:
+  ✓ Cada clase tiene una única razón para cambiar
+  ✓ Separación clara entre capas (Domain, Infrastructure, Web)
+  
+EJEMPLOS:
+  - Usuario.py → Solo gestiona datos del usuario
+  - UsuarioRepository.py → Solo persistencia de usuarios
+  - TransaccionService.py → Solo lógica de negocio de transacciones
+  - ValidationDecorator.py → Solo validación
+  - LoggingDecorator.py → Solo logging
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ O - OPEN/CLOSED PRINCIPLE (Principio Abierto/Cerrado)                      │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+APLICACIÓN:
+  ✓ Abierto para extensión, cerrado para modificación
+  
+EJEMPLOS:
+  - STRATEGY: Nuevos reportes sin modificar ReporteService
+  - DECORATOR: Nuevas funcionalidades sin modificar servicios base
+  - OBSERVER: Nuevos observers sin modificar TransactionSubject
+  - COMMAND: Nuevos comandos sin modificar CommandInvoker
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ L - LISKOV SUBSTITUTION PRINCIPLE (Principio de Sustitución de Liskov)     │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+APLICACIÓN:
+  ✓ Las subclases pueden sustituir a sus clases base sin romper funcionalidad
+  
+EJEMPLOS:
+  - Cualquier ReportStrategy puede usarse en ReporteService
+  - Cualquier TransactionCommand puede ejecutarse por CommandInvoker
+  - Cualquier ExportServiceDecorator puede envolver ExcelExportService
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ I - INTERFACE SEGREGATION PRINCIPLE (Principio de Segregación de Interfaz) │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+APLICACIÓN:
+  ✓ Interfaces específicas en lugar de interfaces generales
+  
+EJEMPLOS:
+  - IUsuarioRepository → Solo métodos de usuario
+  - ICuentaRepository → Solo métodos de cuenta
+  - ITransaccionRepository → Solo métodos de transacción
+  - TransactionObserver → Solo método update()
+  - ReportStrategy → Solo método generate_report()
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ D - DEPENDENCY INVERSION PRINCIPLE (Principio de Inversión de Dependencias)│
+└─────────────────────────────────────────────────────────────────────────────┘
+
+APLICACIÓN:
+  ✓ Depender de abstracciones, no de implementaciones concretas
+  
+EJEMPLOS:
+  - Servicios dependen de interfaces (IRepository), no de implementaciones
+  - RepositoryFactory crea instancias, controladores usan interfaces
+  - TransaccionService depende de ITransaccionRepository
+  - ReporteService depende de ReportStrategy (abstracción)
+
+================================================================================
+                        ARQUITECTURA MVC APLICADA
+================================================================================
+
+MODEL (Modelo):
+  └─ app/domain/models/
+      - Entidades del dominio (Usuario, Cuenta, Categoría, Transacción)
+      - Lógica de negocio pura
+      - Sin dependencias de infraestructura
+
+VIEW (Vista):
+  └─ app/web/views/
+      - Templates HTML con Jinja2
+      - Presentación de datos
+      - Sin lógica de negocio
+
+CONTROLLER (Controlador):
+  └─ app/web/controllers/
+      - Manejo de peticiones HTTP
+      - Coordinación entre Model y View
+      - Validación de entrada
+      - Delegación a servicios
+
+FLUJO DE DATOS:
+  Usuario → Controller → Service → Repository → Database
+                ↓
+              View
+
+================================================================================
+                        TECNOLOGÍAS UTILIZADAS
+================================================================================
+
+BACKEND:
+  - Python 3.11+
+  - Flask 3.0.0 (Framework web)
+  - SQLite3 (Base de datos)
+  - bcrypt 4.1.2 (Seguridad)
+  - openpyxl 3.1.2 (Exportación Excel)
+
+FRONTEND:
+  - HTML5
+  - CSS3 (Vanilla CSS)
+  - Jinja2 (Template engine)
+
+PATRONES Y PRINCIPIOS:
+  - 6 Patrones 
+  - SOLID Principles
+  - MVC Architecture
+  - Repository Pattern
+  - Dependency Injection
+
+================================================================================
+                        FUNCIONALIDADES PRINCIPALES
+================================================================================
+
+1. GESTIÓN DE USUARIOS
+   - Registro y autenticación
+   - Hashing de contraseñas con bcrypt
+   - Sesiones seguras
+
+2. GESTIÓN DE CUENTAS
+   - Múltiples cuentas por usuario
+   - Diferentes tipos (Ahorro, Corriente, Efectivo)
+   - Múltiples monedas
+
+3. GESTIÓN DE TRANSACCIONES
+   - Ingresos, Gastos, Transferencias
+   - Categorización
+   - Undo/Redo (Command Pattern)
+   - Notificaciones automáticas (Observer Pattern)
+
+4. REPORTES FINANCIEROS
+   - Reporte mensual
+   - Reporte por categorías
+   - Reporte de cuentas
+   - Diferentes estrategias (Strategy Pattern)
+
+5. EXPORTACIÓN A EXCEL
+   - Formato profesional
+   - Validación automática (Decorator Pattern)
+   - Logging de exportaciones (Decorator Pattern)
+   - Compresión opcional (Decorator Pattern)
+
+================================================================================
+                        VENTAJAS DE LA ARQUITECTURA
+================================================================================
+
+✓ MANTENIBILIDAD
+  - Código organizado y modular
+  - Fácil de entender y modificar
+  - Separación clara de responsabilidades
+
+✓ EXTENSIBILIDAD
+  - Fácil agregar nuevas funcionalidades
+  - Patrones permiten extensión sin modificación
+  - Open/Closed Principle aplicado
+
+✓ TESTABILIDAD
+  - Componentes desacoplados
+  - Fácil crear mocks y stubs
+  - Interfaces claras para testing
+
+✓ REUTILIZACIÓN
+  - Componentes reutilizables
+  - Patrones probados y documentados
+  - Código DRY (Don't Repeat Yourself)
+
+✓ ESCALABILIDAD
+  - Fácil agregar nuevos módulos
+  - Arquitectura preparada para crecimiento
+  - Patrones soportan complejidad creciente
+
+================================================================================
+                        CONCLUSIÓN
+================================================================================
+
+Finance Track es una aplicación robusta que demuestra la aplicación práctica
+de patrones de diseño GoF y principios SOLID en un contexto real. La
+arquitectura MVC proporciona una base sólida, mientras que los patrones de
+diseño añaden flexibilidad, extensibilidad y mantenibilidad al sistema.
+
+Cada patrón fue seleccionado estratégicamente para resolver problemas
+específicos:
+  - Singleton para gestión centralizada de recursos
+  - Factory para desacoplamiento de creación
+  - Observer para notificaciones automáticas
+  - Strategy para algoritmos intercambiables
+  - Command para operaciones reversibles
+  - Decorator para funcionalidad extensible
+
+Los principios SOLID se aplican consistentemente en toda la aplicación,
+resultando en un código limpio, mantenible y profesional.
+
+================================================================================
+                        FIN DEL DOCUMENTO
+================================================================================

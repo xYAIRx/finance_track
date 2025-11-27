@@ -1,0 +1,91 @@
+<!-- Vista principal del dashboard -->
+{% extends "layout/base.html" %}
+
+{% block title %}Dashboard - Finance Track{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <h2>Dashboard Financiero</h2>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h3>Patrimonio Neto</h3>
+            <p class="stat-value">${{ "%.2f"|format(patrimonio.patrimonio_neto) }}</p>
+            <p class="stat-label">{{ patrimonio.num_cuentas }} cuentas</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>Ingresos del Mes</h3>
+            <p class="stat-value positive">${{ "%.2f"|format(resumen_mensual.total_ingresos) }}</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>Gastos del Mes</h3>
+            <p class="stat-value negative">${{ "%.2f"|format(resumen_mensual.total_gastos) }}</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>Balance del Mes</h3>
+            <p class="stat-value {% if resumen_mensual.balance >= 0 %}positive{% else %}negative{% endif %}">
+                ${{ "%.2f"|format(resumen_mensual.balance) }}
+            </p>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <div class="dashboard-section">
+            <h3>Mis Cuentas</h3>
+            <div class="cuentas-list">
+                {% for cuenta in cuentas %}
+                <div class="cuenta-item">
+                    <span class="cuenta-nombre">{{ cuenta.nombre }}</span>
+                    <span class="cuenta-saldo">${{ "%.2f"|format(cuenta.saldo) }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            <a href="{{ url_for('cuenta.index') }}" class="btn btn-secondary">Ver todas</a>
+        </div>
+
+        <div class="dashboard-section">
+            <h3>Gastos por Categoría</h3>
+            <div class="categorias-list">
+                {% for cat in gastos_por_categoria[:5] %}
+                <div class="categoria-item">
+                    <span class="categoria-nombre">
+                        <span class="categoria-dot">●</span> {{ cat.categoria_nombre }}
+                    </span>
+                    <span class="categoria-monto">${{ "%.2f"|format(cat.total) }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-section">
+        <h3>Últimas Transacciones</h3>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Tipo</th>
+                    <th>Descripción</th>
+                    <th>Monto</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for trans in ultimas_transacciones %}
+                <tr>
+                    <td>{{ trans.fecha.strftime('%d/%m/%Y') }}</td>
+                    <td><span class="badge badge-{{ trans.tipo.lower() }}">{{ trans.tipo }}</span></td>
+                    <td>{{ trans.descripcion or '-' }}</td>
+                    <td class="{% if trans.tipo == 'Ingreso' %}positive{% else %}negative{% endif %}">
+                        ${{ "%.2f"|format(trans.monto) }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <a href="{{ url_for('transaccion.index') }}" class="btn btn-secondary">Ver todas</a>
+    </div>
+</div>
+{% endblock %}

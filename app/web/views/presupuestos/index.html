@@ -1,0 +1,26 @@
+<!-- Vista de listado de presupuestos -->
+{% extends "layout/base.html" %}
+
+{% block title %}Presupuestos - Finance Track{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Presupuestos</h2>
+</div>
+
+<div class="info-box">
+    <p>Los presupuestos te ayudan a controlar tus gastos por categoría.</p>
+    <p>Próximamente podrás crear y gestionar presupuestos personalizados.</p>
+</div>
+
+<div class="categorias-list">
+    <h3>Categorías de Gasto</h3>
+    {% for cat in categorias %}
+    <div class="categoria-item">
+        <span class="categoria-nombre">
+            <span class="categoria-dot">●</span> {{ cat.nombre }}
+        </span>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+<!-- Vista de nueva cuenta -->
+{% extends "layout/base.html" %}
+
+{% block title %}Nueva Cuenta - Finance Track{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h2>Nueva Cuenta</h2>
+    <form method="POST" action="{{ url_for('cuenta.nueva') }}">
+        <div class="form-group">
+            <label for="nombre">Nombre:</label>
+            <input type="text" id="nombre" name="nombre" required>
+        </div>
+
+        <div class="form-group">
+            <label for="tipo">Tipo:</label>
+            <select id="tipo" name="tipo" required>
+                {% for tipo in tipos_cuenta %}
+                <option value="{{ tipo }}">{{ tipo }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="saldo">Saldo Inicial:</label>
+            <input type="number" id="saldo" name="saldo" step="0.01" value="0">
+        </div>
+
+        <div class="form-group">
+            <label for="moneda">Moneda:</label>
+            <select id="moneda" name="moneda">
+                {% for moneda in monedas %}
+                <option value="{{ moneda }}">{{ moneda }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Crear Cuenta</button>
+            <a href="{{ url_for('cuenta.index') }}" class="btn btn-secondary">Cancelar</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

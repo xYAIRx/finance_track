@@ -1,0 +1,84 @@
+<!-- Vista de reportes -->
+{% extends "layout/base.html" %}
+
+{% block title %}Reportes - Finance Track{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Reportes Financieros</h2>
+    <div>
+        <a href="{{ url_for('export.export_reporte_mensual') }}" class="btn btn-secondary">📊 Exportar Mensual</a>
+        <a href="{{ url_for('export.export_reporte_categorias') }}" class="btn btn-secondary">📊 Exportar Categorías</a>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3>Ingresos ({{ resumen_mensual.mes }}/{{ resumen_mensual.anio }})</h3>
+        <p class="stat-value positive">${{ "%.2f"|format(resumen_mensual.total_ingresos) }}</p>
+    </div>
+
+    <div class="stat-card">
+        <h3>Gastos ({{ resumen_mensual.mes }}/{{ resumen_mensual.anio }})</h3>
+        <p class="stat-value negative">${{ "%.2f"|format(resumen_mensual.total_gastos) }}</p>
+    </div>
+
+    <div class="stat-card">
+        <h3>Balance</h3>
+        <p class="stat-value {% if resumen_mensual.balance >= 0 %}positive{% else %}negative{% endif %}">
+            ${{ "%.2f"|format(resumen_mensual.balance) }}
+        </p>
+    </div>
+
+    <div class="stat-card">
+        <h3>Patrimonio Total</h3>
+        <p class="stat-value">${{ "%.2f"|format(patrimonio.patrimonio_neto) }}</p>
+    </div>
+</div>
+
+<div class="report-section">
+    <h3>Gastos por Categoría (últimos 30 días)</h3>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Categoría</th>
+                <th>Total</th>
+                <th>Transacciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for cat in gastos_por_categoria %}
+            <tr>
+                <td>
+                    <span class="categoria-dot">●</span> {{ cat.categoria_nombre }}
+                </td>
+                <td>${{ "%.2f"|format(cat.total) }}</td>
+                <td>{{ cat.num_transacciones }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="report-section">
+    <h3>Desglose de Cuentas</h3>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Cuenta</th>
+                <th>Tipo</th>
+                <th>Saldo</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for cuenta in patrimonio.cuentas %}
+            <tr>
+                <td>{{ cuenta.nombre }}</td>
+                <td>{{ cuenta.tipo }}</td>
+                <td>${{ "%.2f"|format(cuenta.saldo) }} {{ cuenta.moneda }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

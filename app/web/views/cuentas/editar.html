@@ -1,0 +1,45 @@
+<!-- Vista de editar cuenta -->
+{% extends "layout/base.html" %}
+
+{% block title %}Editar Cuenta - Finance Track{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h2>Editar Cuenta</h2>
+    <form method="POST" action="{{ url_for('cuenta.editar', cuenta_id=cuenta.id) }}">
+        <div class="form-group">
+            <label for="nombre">Nombre:</label>
+            <input type="text" id="nombre" name="nombre" value="{{ cuenta.nombre }}" required>
+        </div>
+
+        <div class="form-group">
+            <label for="tipo">Tipo:</label>
+            <select id="tipo" name="tipo" required>
+                {% for tipo in tipos_cuenta %}
+                <option value="{{ tipo }}" {% if tipo==cuenta.tipo %}selected{% endif %}>{{ tipo }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="moneda">Moneda:</label>
+            <select id="moneda" name="moneda">
+                {% for moneda in monedas %}
+                <option value="{{ moneda }}" {% if moneda==cuenta.moneda %}selected{% endif %}>{{ moneda }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Saldo Actual:</label>
+            <p class="saldo-display">${{ "%.2f"|format(cuenta.saldo) }}</p>
+            <small>El saldo se modifica a través de transacciones</small>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+            <a href="{{ url_for('cuenta.index') }}" class="btn btn-secondary">Cancelar</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

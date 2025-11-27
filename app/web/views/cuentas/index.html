@@ -1,0 +1,43 @@
+<!-- Vista de listado de cuentas -->
+{% extends "layout/base.html" %}
+
+{% block title %}Cuentas - Finance Track{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Mis Cuentas</h2>
+    <div>
+        <a href="{{ url_for('export.export_reporte_cuentas') }}" class="btn btn-secondary">📊 Exportar a Excel</a>
+        <a href="{{ url_for('cuenta.nueva') }}" class="btn btn-primary">+ Nueva Cuenta</a>
+    </div>
+</div>
+
+<div class="cuentas-grid">
+    {% for cuenta in cuentas %}
+    <div class="cuenta-card">
+        <div class="cuenta-header">
+            <h3>{{ cuenta.nombre }}</h3>
+            <span class="cuenta-tipo">{{ cuenta.tipo }}</span>
+        </div>
+        <div class="cuenta-saldo">
+            <p class="saldo-label">Saldo</p>
+            <p class="saldo-valor">${{ "%.2f"|format(cuenta.saldo) }} {{ cuenta.moneda }}</p>
+        </div>
+        <div class="cuenta-actions">
+            <a href="{{ url_for('cuenta.editar', cuenta_id=cuenta.id) }}" class="btn btn-sm">Editar</a>
+            <form method="POST" action="{{ url_for('cuenta.eliminar', cuenta_id=cuenta.id) }}" style="display:inline;">
+                <button type="submit" class="btn btn-sm btn-danger"
+                    onclick="return confirm('¿Eliminar esta cuenta?')">Eliminar</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if not cuentas %}
+<div class="empty-state">
+    <p>No tienes cuentas registradas</p>
+    <a href="{{ url_for('cuenta.nueva') }}" class="btn btn-primary">Crear mi primera cuenta</a>
+</div>
+{% endif %}
+{% endblock %}

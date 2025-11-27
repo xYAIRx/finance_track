@@ -1,0 +1,29 @@
+<!-- Vista de login -->
+{% extends "layout/base.html" %}
+
+{% block title %}Iniciar Sesión - Finance Track{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-card">
+        <h2>Iniciar Sesión</h2>
+        <form method="POST" action="{{ url_for('auth.login') }}">
+            <div class="form-group">
+                <label for="email">Email:</label>
+                <input type="email" id="email" name="email" required>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Contraseña:</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Iniciar Sesión</button>
+        </form>
+
+        <p class="auth-link">
+            ¿No tienes cuenta? <a href="{{ url_for('auth.register') }}">Regístrate aquí</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

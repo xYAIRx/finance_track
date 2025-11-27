@@ -1,0 +1,52 @@
+<!-- Vista de listado de transacciones -->
+{% extends "layout/base.html" %}
+
+{% block title %}Transacciones - Finance Track{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Transacciones</h2>
+    <div>
+        <a href="{{ url_for('export.export_transacciones') }}" class="btn btn-secondary">📊 Exportar a Excel</a>
+        <a href="{{ url_for('transaccion.nueva') }}" class="btn btn-primary">+ Nueva Transacción</a>
+    </div>
+</div>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Fecha</th>
+            <th>Tipo</th>
+            <th>Descripción</th>
+            <th>Monto</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for trans in transacciones %}
+        <tr>
+            <td>{{ trans.fecha.strftime('%d/%m/%Y %H:%M') }}</td>
+            <td><span class="badge badge-{{ trans.tipo.lower() }}">{{ trans.tipo }}</span></td>
+            <td>{{ trans.descripcion or '-' }}</td>
+            <td class="{% if trans.tipo == 'Ingreso' %}positive{% else %}negative{% endif %}">
+                ${{ "%.2f"|format(trans.monto) }}
+            </td>
+            <td>
+                <form method="POST" action="{{ url_for('transaccion.eliminar', transaccion_id=trans.id) }}"
+                    style="display:inline;">
+                    <button type="submit" class="btn btn-sm btn-danger"
+                        onclick="return confirm('¿Eliminar transacción?')">Eliminar</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% if not transacciones %}
+<div class="empty-state">
+    <p>No hay transacciones registradas</p>
+    <a href="{{ url_for('transaccion.nueva') }}" class="btn btn-primary">Registrar primera transacción</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,27 @@
+# Dependencias del proyecto Finance Track
+# Framework web
+Flask==3.0.0
+
+# Seguridad y autenticación
+bcrypt==4.1.2
+
+# Exportación a Excel
+openpyxl==3.1.2
+
+# Utilidades de fecha y hora (incluido en Python estándar)
+# datetime - módulo estándar
+
+# Base de datos SQLite (incluido en Python estándar)
+# sqlite3 - módulo estándar
+
+# Patrones de diseño y utilidades (incluidos en Python estándar)
+# abc - módulo estándar
+# threading - módulo estándar
+# contextlib - módulo estándar
+# typing - módulo estándar
+
+# Servidor WSGI para producción (opcional)
+# Werkzeug==3.0.1  # Ya incluido con Flask
+
+# Para desarrollo (opcional)
+# python-dotenv==1.0.0  # Para variables de entorno

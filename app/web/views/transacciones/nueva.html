@@ -1,0 +1,79 @@
+<!-- Vista de nueva transacción -->
+{% extends "layout/base.html" %}
+
+{% block title %}Nueva Transacción - Finance Track{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h2>Nueva Transacción</h2>
+    <form method="POST" action="{{ url_for('transaccion.nueva') }}">
+        <div class="form-group">
+            <label for="tipo">Tipo:</label>
+            <select id="tipo" name="tipo" required onchange="toggleTransferFields()">
+                <option value="Ingreso">Ingreso</option>
+                <option value="Gasto">Gasto</option>
+                <option value="Transferencia">Transferencia</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="cuenta_id">Cuenta:</label>
+            <select id="cuenta_id" name="cuenta_id" required>
+                {% for cuenta in cuentas %}
+                <option value="{{ cuenta.id }}">{{ cuenta.nombre }} (${{ "%.2f"|format(cuenta.saldo) }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group" id="cuenta_destino_group" style="display:none;">
+            <label for="cuenta_destino_id">Cuenta Destino:</label>
+            <select id="cuenta_destino_id" name="cuenta_destino_id">
+                {% for cuenta in cuentas %}
+                <option value="{{ cuenta.id }}">{{ cuenta.nombre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group" id="categoria_group">
+            <label for="categoria_id">Categoría:</label>
+            <select id="categoria_id" name="categoria_id">
+                <option value="">Sin categoría</option>
+                {% for cat in categorias %}
+                <option value="{{ cat.id }}">{{ cat.nombre }} ({{ cat.tipo }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="monto">Monto:</label>
+            <input type="number" id="monto" name="monto" step="0.01" required>
+        </div>
+
+        <div class="form-group">
+            <label for="descripcion">Descripción:</label>
+            <textarea id="descripcion" name="descripcion" rows="3"></textarea>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Registrar Transacción</button>
+            <a href="{{ url_for('transaccion.index') }}" class="btn btn-secondary">Cancelar</a>
+        </div>
+    </form>
+</div>
+
+<script>
+    function toggleTransferFields() {
+        const tipo = document.getElementById('tipo').value;
+        const cuentaDestinoGroup = document.getElementById('cuenta_destino_group');
+        const categoriaGroup = document.getElementById('categoria_group');
+
+        if (tipo === 'Transferencia') {
+            cuentaDestinoGroup.style.display = 'block';
+            categoriaGroup.style.display = 'none';
+        } else {
+            cuentaDestinoGroup.style.display = 'none';
+            categoriaGroup.style.display = 'block';
+        }
+    }
+</script>
+{% endblock %}
